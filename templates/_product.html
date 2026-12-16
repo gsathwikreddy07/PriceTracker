@@ -1,0 +1,9 @@
+{% if product.image %}
+<img src="{{ product.image }}" alt="" width="96" height="96" style="object-fit:contain" referrerpolicy="no-referrer">
+{% endif %}
+<p>{{ product.currency }}{% if product.availability %} · {{ product.availability }}{% endif %}
+{% if product.list_price and product.price and product.list_price > product.price %}
+    · List price <s>{{ sign }}{{ '{:,.2f}'.format(product.list_price) }}</s>
+    · {{ ((1 - product.price|float / product.list_price|float) * 100)|round|int }}% off
+{% endif %}
+</p>

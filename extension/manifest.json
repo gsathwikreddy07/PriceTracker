@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Price Tracker",
+  "version": "1.0.0",
+  "description": "Open the current Amazon or Flipkart product in your local tracker.",
+  "permissions": ["activeTab"],
+  "action": { "default_title": "Track this product", "default_popup": "popup.html" }
+}

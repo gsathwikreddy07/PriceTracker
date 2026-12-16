@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set title="Admin dashboard" %}
+{% block body %}
+<div class="row"><h1>Admin dashboard</h1><a class="btn" href="/admin_dashboard">Refresh overview</a></div>
+<div class="stats">
+{% for label,value in [('Registered users',users|length),('Tracked listings',unique),('Total trackers',trackers|length),('Active trackers',active),('Paused trackers',paused),('Database size',size|string+' KB'),('Successful checks · 24h',success),('Failed checks · 24h',failed),('Scheduler','Running' if upcoming else 'Stopped')] %}
+<div class="panel">{{ label }}<strong>{{ value }}</strong></div>
+{% endfor %}
+</div>
+<div class="stack">
+<div class="row panel"><strong>Every 5 minutes</strong><span>Suspended trackers {{ suspended }}</span><span>Last run {{ last|stamp }}</span><span>Next run {{ upcoming|stamp }}</span></div>
+<div class="links" id="admin-tabs">
+{% for key,label in [('users','Users'),('trackers','Products'),('failures','Failed checks')] %}<a href="#{{ key }}">{{ label }}</a>{% endfor %}
+</div>
+<section class="panel" id="users">
+<h2>Users</h2>
+<div class="tools"><input type="search" placeholder="Search users" aria-label="Search users">
+<select aria-label="Account status"><option value="">All accounts</option><option>Enabled</option><option>Suspended</option></select></div>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Trackers</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for u in users %}
+<tr data-state="{{ 'Suspended' if u.blocked else 'Enabled' }}"><td>{{ u.name }}</td><td>{{ u.username }}</td><td>{{ u.email }}</td><td><button data-user="{{ u.username }}">{{ u.total }}</button></td><td>{{ 'Suspended' if u.blocked else 'Enabled' }}</td>
+<td><form method="post" action="/admin_dashboard#users" {% if not u.blocked %}data-confirm="Suspend this user and stop their scheduled checks?"{% endif %}>{{ token() }}
+<input type="hidden" name="username" value="{{ u.username }}"><button name="action" value="{{ 'restore' if u.blocked else 'suspend' }}">{{ 'Restore' if u.blocked else 'Suspend' }}</button></form></td></tr>
+{% endfor %}
+</tbody></table></div><p class="no-results" hidden>No matching users.</p>
+</section>
+<section class="panel" id="trackers">
+<h2>Products</h2>
+<div class="tools"><input type="search" placeholder="Search by user or product" aria-label="Search products">
+<select aria-label="Tracker status"><option value="">All trackers</option><option>Active</option><option>Paused</option><option>Suspended</option></select></div>
+<div class="scroll"><table><thead><tr><th>Listing</th><th>User</th><th>Price</th><th>Target</th><th>Availability</th><th>Status</th><th>Last check</th></tr></thead><tbody>
+{% for p in trackers %}<tr data-owner="{{ p.user }}" data-state="{{ p.state }}"><td>{{ p.title|truncate(75) }}<br><small>{{ p.key }}</small></td><td>{{ p.user }}</td><td>{{ p.price|money(p.currency) }}</td><td>{{ p.target|money(p.currency) }}</td><td>{{ p.stock or 'Unknown' }}</td><td>{{ p.state }}</td><td>{{ p.checked|stamp }}</td></tr>{% endfor %}
+</tbody></table></div><p class="no-results" hidden>No matching products.</p>
+</section>
+<section class="panel" id="failures">
+<h2>Last 100 failed checks</h2>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Product</th><th>Reason</th><th>Source</th><th>Status</th></tr></thead><tbody>
+{% for ts,key,name,reason,source,tracked,latest in failures %}
+<tr><td>{{ ts|stamp }}</td><td>{{ (name or key)|truncate(60) }}</td><td>{{ reason }}</td><td>{{ source }}</td><td>
+{% if latest in ['Available','Out of stock'] %}Recovered{% elif tracked %}
+<form method="post" action="/admin_dashboard#failures" data-busy="true">{{ token() }}<input type="hidden" name="action" value="retry"><input type="hidden" name="key" value="{{ key }}"><button>Retry</button></form>
+{% else %}Untracked{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">No failed checks recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+</section></div>
+{% endblock %}

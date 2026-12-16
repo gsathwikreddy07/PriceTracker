@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% set title="Sign in" %}
+{% block body %}
+<form method="post" action="/login" class="panel narrow stack">
+{{ token() }}<h1>Sign in</h1>
+<label>Username<input name="username" autocomplete="username" required></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+<label>Account type<select name="role"><option value="user">User</option><option value="admin">Admin</option></select></label>
+<label class="check"><input type="checkbox" name="remember">Remember me</label>
+<button class="primary">Sign in</button>
+<p>New here? <a href="/register">Create an account</a></p>
+</form>
+{% endblock %}

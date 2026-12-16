@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% set title="Activity" %}
+{% block body %}
+<h1>Activity</h1>
+<div class="stats">
+<div class="panel">Scheduler<strong>{{ 'Running' if upcoming else 'Stopped' }}</strong></div>
+<div class="panel">Last run<strong>{{ last|stamp }}</strong></div>
+<div class="panel">Next run<strong>{{ upcoming|stamp }}</strong></div>
+</div>
+<section class="panel"><h2>Recent checks</h2>
+<p>Pausing stops scheduled checks for your account. Shared products can still receive readings from other trackers.</p>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Product</th><th>Check</th><th>Result</th></tr></thead>
+<tbody>{% for title,ts,result,source in events %}
+<tr><td>{{ ts|stamp }}</td><td>{{ (title or 'Listing')|truncate(60) }}</td><td>{{ source }}</td><td>{{ result }}</td></tr>
+{% else %}<tr><td colspan="4">No checks yet.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% set title="Compare" %}
+{% block body %}
+<div class="stack">
+<h1>Compare listings</h1>
+{% if items|length < 2 %}
+<p>Track at least two listings to compare prices.</p><a href="/index">Add products</a>
+{% else %}
+<form class="panel stack">
+<p>Choose two listings. Check that the model, size and variant match.</p>
+{% for i in range(2) %}
+<label>Listing {{ i+1 }}<select name="product">
+{% for p in items %}<option value="{{ p.product_key }}" {{ 'selected' if i < choices|length and choices[i] and choices[i].product_key==p.product_key }}>{{ p.marketplace }} · {{ p.title or p.product_key }}</option>{% endfor %}
+</select></label>{% endfor %}
+<button class="primary">Compare</button></form>
+{% if selected|length != 2 %}<p class="notice">Choose two different products.</p>
+{% elif selected[0].currency != selected[1].currency %}<p class="notice">Prices use different currencies. No currency conversion applied.</p>
+{% elif difference == none %}<p class="notice">Both listings need a successful check and an available price.</p>
+{% elif difference == 0 %}<p class="notice">Both listings have the same price.</p>
+{% else %}<p class="notice">Listing {{ cheaper }} is {{ difference|money(selected[0].currency) }} cheaper.</p>{% endif %}
+<div class="grid">{% for p in selected %}
+<section class="panel card">
+<h2>{{ p.marketplace }}</h2>
+<div class="product">{% if p.image_url %}<img src="{{ p.image_url }}" alt="" referrerpolicy="no-referrer">{% endif %}
+<a href="{{ p.source_url }}" target="_blank" rel="noopener noreferrer">{{ p.title or p.product_key }} ↗</a></div>
+<h2>{{ p.current_price|money(p.currency) }}</h2>
+<p>{{ p.availability }} · Checked {{ p.last_checked|stamp }}</p>
+<a href="{{ url_for('analysis', product=p.product_key) }}">View history</a>
+</section>{% endfor %}</div>
+{% endif %}</div>
+{% endblock %}

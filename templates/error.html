@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% set title="Check your details" %}
+{% block body %}
+<section class="panel narrow stack"><h2>Something went wrong</h2><p>{{ message }}</p>
+<a class="btn" href="{{ '/index' if session.username else '/login' }}">Go back</a></section>
+{% endblock %}

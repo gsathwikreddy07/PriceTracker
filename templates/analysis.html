@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% set title="Price history" %}
+{% block body %}
+<h1>Price history</h1>
+{% if items %}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<form class="stack panel" style="margin-top:20px" id="range">
+<label>Product<select name="product" onchange="this.form.requestSubmit()">
+{% for p in items %}<option value="{{ p.product_key }}" {{ 'selected' if p.product_key==item.product_key }}>{{ p.title or p.product_key }} · {{ p.target_price|money(p.currency) }}</option>{% endfor %}
+</select></label>
+<div class="row">
+<select style="width:auto" name="period" aria-label="Date range" onchange="dates()">
+{% for value,label in [('all','All time'),('1','24 hours'),('7','7 days'),('30','30 days'),('custom','Custom dates')] %}
+<option value="{{ value }}" {{ 'selected' if period==value }}>{{ label }}</option>
+{% endfor %}</select>
+{% for field in ['start','end'] %}<label class="date" {{ 'hidden' if period!='custom' }}>{{ field|capitalize }}<input type="date" name="{{ field }}" value="{{ request.args.get(field,'') }}" {{ 'required' if period=='custom' }}></label>{% endfor %}
+<button class="primary">Apply</button><button name="csv" value="1">Download CSV</button></div>
+</form>
+<script>
+function dates() {
+    const form = document.querySelector('#range');
+    const custom = form.elements.period.value === 'custom';
+    form.querySelectorAll('.date').forEach(label => {
+        label.hidden = !custom;
+        label.querySelector('input').required = custom;
+    });
+    if (!custom) form.requestSubmit();
+}
+</script>
+<section class="panel" style="margin-top:18px">
+<h2>Tomorrow’s estimate</h2>
+{% if prediction %}
+<strong>{{ prediction.price|money(item.currency) }}</strong>
+<p>Linear trend from {{ prediction.days }} daily median prices over the last 30 days. Discounts can change the outcome.</p>
+{% else %}<p>Needs 7 distinct days of prices in the last 30 days, including today or yesterday.</p>{% endif %}
+</section>
+{% if readings %}
+{% set unit=item.currency %}
+<div class="stats">{% for name,value in [('Lowest',low),('Average',avg),('Highest',high)] %}
+<div class="panel">{{ name }}<strong>{{ value|money(unit) }}</strong></div>{% endfor %}</div>
+<section class="panel stack">
+<div class="row"><h2>Last in period · {{ readings[-1].y|money(unit) }}</h2><span class="tag">{{ advice }}</span></div>
+<p>Target {{ item.target_price|money(unit) }} · {{ count }} {{ "reading" if count == 1 else "readings" }} · {{ item.availability or 'Stock unknown' }} now
+{% if count > 1 and readings[0].y %} · {{ '%+.2f'|format((readings[-1].y/readings[0].y-1)*100) }}% change{% endif %}</p>
+<div class="plot"><canvas id="chart" aria-label="Price history and target"></canvas></div>
+<details><summary>Recent prices in period (up to 50)</summary>
+<table><thead><tr><th>Time</th><th>Price</th></tr></thead><tbody>
+{% for point in recent|reverse %}<tr><td>{{ point.x|stamp }}</td><td>{{ point.y|money(unit) }}</td></tr>{% endfor %}
+</tbody></table></details>
+</section>
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+    if (!window.Chart) {
+        document.querySelector('.plot').hidden=true;
+        document.querySelector('details').open=true;
+        return;
+    }
+    const points={{ readings|tojson }};
+    const target={{ item.target_price|float|tojson }};
+    const lowest={{ low|float|tojson }};
+    const lowIndex=points.findIndex(p=>p.y===lowest);
+    const min=points[0].x-150000, max=points[points.length-1].x+150000;
+    const money=new Intl.NumberFormat(undefined,{style:'currency',currency:{{ unit|tojson }}});
+    const date=x=>new Date(x).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    Chart.defaults.color=getComputedStyle(document.documentElement).getPropertyValue('--muted');
+    new Chart(document.querySelector('#chart'),{
+        type:'line',
+        data:{datasets:[
+            {label:'Store price',data:points,borderColor:'#7562ed',borderWidth:2,
+             pointBackgroundColor:c=>c.dataIndex===lowIndex?'#0ea47e':'#7562ed',
+             pointRadius:c=>c.dataIndex===lowIndex?6:points.length>80?1:3},
+            {label:'Target',data:[{x:min,y:target},{x:max,y:target}],borderDash:[7,5],borderColor:'#e28c38',pointRadius:0}
+        ]},
+        options:{maintainAspectRatio:false,scales:{
+            x:{type:'linear',min,max,ticks:{maxTicksLimit:5,callback:date}},
+            y:{grace:'10%',ticks:{callback:v=>money.format(v)}}
+        },plugins:{tooltip:{callbacks:{title:items=>date(items[0].parsed.x),
+            label:c=>(c.datasetIndex===0 && c.dataIndex===lowIndex?'Lowest · ':'')+money.format(c.parsed.y)}}}}
+    });
+});
+let editing = false;
+document.querySelector('#range').addEventListener('input', () => { editing = true; });
+setInterval(() => {
+    if (!editing && !document.activeElement.closest('form,details') && !document.querySelector('details').open) {
+        location.reload();
+    }
+}, 300000);
+</script>
+{% else %}<p class="notice">No recorded prices for this period.</p>{% endif %}
+{% else %}<p class="notice">Track a product to see its price history. <a href="/index">My products</a></p>{% endif %}
+{% endblock %}

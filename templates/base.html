@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Price Tracker</title>
+<link rel="stylesheet" href="/static/app.css">
+<script>
+document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';
+</script>
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
+<header><nav>
+<a class="brand" href="{{ '/index' if session.username else '/admin_dashboard' if session.admin else '/' }}"><b>↘</b> Price Tracker</a>
+{% if session.username %}
+<div class="links">
+{% for route,label in [('index','Products'),('analysis','History'),('compare','Compare'),('activity','Activity'),('profile','Profile')] %}
+<a href="/{{ route }}" {% if request.endpoint == route %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</div>
+{% endif %}
+{% if session.username or session.admin %}
+<form action="/logout" method="post">{{ token() }}<button class="plain">Sign out</button></form>
+{% endif %}
+</nav></header>
+<main>
+{% for notice in get_flashed_messages() %}<p class="notice" role="status">{{ notice }}</p>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

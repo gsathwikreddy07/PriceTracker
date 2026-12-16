@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% set title="Product saved" %}
+{% block body %}
+<section class="panel narrow stack">
+<h1>Product saved</h1><h2>{{ product.title }}</h2>
+{% set sign=symbol(product.currency) %}
+{% include "_product.html" %}
+<div class="prices"><div>Current<strong>{{ product.price|money(product.currency) }}</strong></div><div>Target<strong>{{ target_price|money(product.currency) }}</strong></div></div>
+<a href="/index" class="btn primary">My products</a><a href="/analysis">Price history</a>
+</section>
+{% endblock %}

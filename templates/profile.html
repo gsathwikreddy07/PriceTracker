@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set title="Profile" %}
+{% block body %}
+<div class="stack"><h1>Profile & settings</h1>
+<div class="grid">
+<section class="panel stack">
+<h2>{{ session.username }}</h2><p>{{ person[2] }}</p>
+<form method="post" class="stack">{{ token() }}
+<label>First name<input name="fname" required value="{{ person[0] }}"></label>
+<label>Last name<input name="lname" required value="{{ person[1] }}"></label>
+<button class="primary">Save changes</button></form>
+<label>Appearance on this device<select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</section>
+<form class="panel stack" method="post">{{ token() }}<input type="hidden" name="action" value="password">
+<h2>Change password</h2>
+<label>Current password<input type="password" name="current" autocomplete="current-password" required></label>
+<label>New password<input type="password" name="new" minlength="8" autocomplete="new-password" required></label>
+<label>Confirm password<input type="password" name="confirm" minlength="8" autocomplete="new-password" required></label>
+<button>Change password</button></form>
+</div></div>
+{% endblock %}

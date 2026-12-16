@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set title="My products" %}
+{% block body %}
+<div class="row"><div><h1>My products</h1><p>Store prices checked every five minutes</p></div>
+<button class="primary" data-open="add">＋ Add product</button></div>
+<dialog id="add">
+<form class="stack" action="/add-to-tracking" method="post" data-busy="true">
+{{ token() }}<h2>Track a product</h2>
+<label>Amazon India, Amazon US or Flipkart URL<input type="url" name="product_url" value="{{ request.args.get('listing','') }}" placeholder="https://www.amazon.in/dp/…" required></label>
+<label><span>Target price · <span id="unit">INR ₹</span></span><input type="number" name="target_price" min="0.01" step="0.01" required></label>
+<div class="row"><button type="button" data-close>Cancel</button><button class="primary">Track product</button></div>
+</form></dialog>
+{% if items %}
+<div class="stats">
+<div class="panel">Products<strong>{{ items|length }}</strong></div>
+<div class="panel">Active<strong>{{ items|selectattr('active')|list|length }}</strong></div>
+<div class="panel">Paused<strong>{{ items|rejectattr('active')|list|length }}</strong></div>
+</div>
+<div class="tools">
+<input id="search" aria-label="Search products" placeholder="Search by product or ID">
+<select id="filter" aria-label="Filter products"><option value="all">All products</option><option value="active">Active</option><option value="paused">Paused</option><option value="below">Below target</option><option value="out">Unavailable</option></select>
+<select id="sort" aria-label="Sort products"><option>Newest first</option><option value="name">Name A–Z</option><option value="gap">Closest to target</option></select>
+</div>
+<div id="products" class="grid">
+{% for p in items %}
+{% set price=p.current_price %}
+{% set below=price and price < p.target_price %}
+{% set gap=(price-p.target_price)|abs / p.target_price if price else 999999 %}
+<article class="panel card" data-name="{{ p.title or p.product_key }} {{ p.product_key }}" data-gap="{{ gap }}" data-state="{{ 'active' if p.active else 'paused' }} {{ 'below' if below else '' }} {{ 'out' if not price else '' }}">
+<div class="row"><span class="tag">{{ 'Paused' if not p.active else 'Below target' if below else 'Active' }}</span><small>Checked {{ p.last_checked|stamp }}</small></div>
+<div class="product">
+{% if p.image_url %}<img alt="" src="{{ p.image_url }}" referrerpolicy="no-referrer">{% endif %}
+<div><h2><a href="{{ p.source_url }}" target="_blank" rel="noopener noreferrer" title="{{ p.title }}">{{ p.title or p.product_key }} ↗</a></h2>
+<p>{{ p.marketplace }} · {{ p.availability or 'Awaiting check' }}</p>
+{% if p.list_price and price and p.list_price > price %}<small><s>{{ p.list_price|money(p.currency) }}</s> · {{ ((1-price/p.list_price)*100)|round|int }}% off</small>{% endif %}</div>
+</div>
+<div class="prices">
+<div>Current<strong>{{ price|money(p.currency) }}{% if price and p.previous and price != p.previous %} {{ '↓' if price < p.previous else '↑' }}{% endif %}</strong></div>
+<div>Target<strong>{{ p.target_price|money(p.currency) }}</strong></div>
+<div>Lowest<strong>{{ p.low|money(p.currency) }}</strong></div>
+</div>
+{% if p.result and p.result not in ['Available','Out of stock'] %}<a class="danger" href="/activity">Last check failed · View details</a>
+{% elif price == p.target_price %}<small>At target</small>
+{% elif price %}<small>{{ (price-p.target_price)|abs|money(p.currency) }} {{ 'below target' if below else 'above target' }}</small>{% endif %}
+<div class="actions">
+<a class="btn primary" href="{{ url_for('analysis',product=p.product_key) }}">History</a>
+<button data-open="edit{{ loop.index }}">Edit</button>
+{% for action in ['refresh', 'pause' if p.active else 'resume', 'delete'] %}
+<form method="post" action="/product/{{ action }}" {% if action=='delete' %}data-confirm="Remove this tracker? Saved price history will be kept."{% elif action=='refresh' %}data-busy="true"{% endif %}>
+{{ token() }}<input type="hidden" name="key" value="{{ p.product_key }}"><button class="{{ 'danger' if action=='delete' }}">{{ action|capitalize }}</button>
+</form>
+{% endfor %}
+</div>
+<dialog id="edit{{ loop.index }}"><form class="stack" method="post" action="/product/edit">
+{{ token() }}<input type="hidden" name="key" value="{{ p.product_key }}">
+<h2>Edit target</h2><p>{{ p.title }}</p>
+<label>Target ({{ p.currency }})<input type="number" name="target_price" step="0.01" min="0.01" required value="{{ p.target_price }}"></label>
+<div class="row"><button type="button" data-close>Cancel</button><button class="primary">Save target</button></div>
+</form></dialog>
+</article>
+{% endfor %}
+</div>
+<p id="empty" hidden>No matching products.</p>
+{% else %}
+<section class="panel" style="margin-top:24px"><h2>Start tracking your first product</h2><p>Choose Add product and paste a full product link to record its first price.</p></section>
+{% endif %}
+{% endblock %}

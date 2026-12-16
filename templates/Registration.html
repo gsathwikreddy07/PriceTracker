@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set title="Register" %}
+{% block body %}
+<form method="post" class="panel narrow stack">
+{{ token() }}<h1>Create account</h1>
+<div class="grid"><label>First name<input name="fname" required></label><label>Last name<input name="lname" required></label></div>
+<label>Username<input name="username" required></label>
+<label>Email<input type="email" name="email" required></label>
+<label>Password<input type="password" name="pwd1" autocomplete="new-password" required></label>
+<label>Confirm password<input type="password" name="pwd2" autocomplete="new-password" required></label>
+<button class="primary">Create account</button>
+<a href="/login">Back to sign in</a>
+</form>
+{% endblock %}
